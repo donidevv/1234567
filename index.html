@@ -1,0 +1,197 @@
+from pathlib import Path
+import base64, os
+
+mikasa_path = Path("/mnt/data/download (1).jfif")
+titan_path = Path("/mnt/data/download (2).jfif")
+
+mikasa_exists = mikasa_path.exists()
+titan_exists = titan_path.exists()
+
+mikasa_data_uri = ""
+titan_data_uri = ""
+if mikasa_exists:
+    b = mikasa_path.read_bytes()
+    mikasa_data_uri = "data:image/jpeg;base64," + base64.b64encode(b).decode('ascii')
+if titan_exists:
+    b = titan_path.read_bytes()
+    titan_data_uri = "data:image/jpeg;base64," + base64.b64encode(b).decode('ascii')
+
+eren_url = "https://wall.alphacoders.com/big.php?i=559029"
+
+template = r"""
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>Eren — Mobile Titan Clicker (custom images)</title>
+<style>
+  :root{--bg:#0b1220;--text:#e6eef8;--accent:#e34b4b}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:linear-gradient(180deg,#071025 0%,#071a2b 100%);color:var(--text)}
+  .wrap{max-width:900px;margin:0 auto;height:100vh;display:flex;flex-direction:column;gap:12px;padding:14px;box-sizing:border-box}
+  header{display:flex;align-items:center;justify-content:space-between}
+  h1{font-size:18px;margin:0;font-weight:700}
+  .stage{flex:1;display:flex;gap:12px;align-items:center;justify-content:center;position:relative}
+  .left,.right{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .eren{width:42vw;max-width:220px;touch-action:none;user-select:none;border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,0.6);background:linear-gradient(180deg,#111417,#0b0f12);padding:8px}
+  .titanBox{width:46vw;max-width:260px;height:46vw;max-height:260px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent)}
+  img.char{max-width:100%;height:auto;display:block}
+  .ui{position:absolute;left:50%;transform:translateX(-50%);bottom:18px;width:calc(100% - 28px);max-width:820px;display:flex;gap:10px;align-items:center;justify-content:center}
+  .bar{background:rgba(255,255,255,0.05);padding:8px;border-radius:12px;display:flex;align-items:center;gap:10px;width:100%;max-width:760px}
+  .hpWrap{flex:1}
+  .hpLabel{font-size:13px;margin-bottom:6px;opacity:.9}
+  .hp{height:14px;background:#081022;border-radius:8px;overflow:hidden}
+  .hpInner{height:100%;background:linear-gradient(90deg,#ff7b7b,#ffcc7b);width:100%;transition:width .2s}
+  .bigBtn{background:linear-gradient(90deg,var(--accent),#ff7b7b);border:0;border-radius:12px;padding:12px 16px;color:#071022;font-weight:800;font-size:15px;cursor:pointer;min-width:120px}
+  .counter{font-size:14px;opacity:.95}
+  .log{position:absolute;top:12px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,0.18);padding:8px 10px;border-radius:10px;font-size:13px;opacity:.95}
+  .mikasaPopup{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(180deg,rgba(2,6,23,0.6),rgba(2,6,23,0.85));backdrop-filter:blur(6px);z-index:60;display:none}
+  .card{background:linear-gradient(180deg,#111417,#0b1016);padding:16px;border-radius:12px;text-align:center;box-shadow:0 18px 40px rgba(2,6,23,0.8);max-width:420px;color:var(--text)}
+  .card img{width:160px;border-radius:10px;display:block;margin:0 auto 8px}
+  @media(min-width:900px){.stage{gap:28px}.left{flex:0 0 360px}.right{flex:1}}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>Eren — Titan Clicker (custom images)</h1>
+      <div style="font-size:13px;opacity:.9">Tap Eren. Kill titans. Unlock Mikasa.</div>
+    </header>
+    <div class="stage" id="stage">
+      <div class="left">
+        <div class="eren" id="erenBtn" title="Tap to attack">
+          <img class="char" id="erenImg" src="__EREN__" alt="Eren">
+        </div>
+      </div>
+      <div class="right">
+        <div class="titanBox" id="titanBox" aria-hidden="true">
+          <img class="char" id="titanImg" src="__TITAN__" alt="Titan" style="display:none">
+        </div>
+      </div>
+      <div class="log" id="log">Welcome — tap to attack. Mikasa at 20 kills.</div>
+      <div class="ui">
+        <div class="bar">
+          <div class="hpWrap">
+            <div class="hpLabel">Titan HP</div>
+            <div class="hp"><div id="hpInner" class="hpInner" style="width:100%"></div></div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+            <button id="attackBtn" class="bigBtn">Slash</button>
+            <div class="counter" id="count">Kills: 0</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="mikasaPopup" id="mikasaPopup" role="dialog" aria-hidden="true">
+    <div class="card">
+      <img src="__MIKASA__" alt="Mikasa">
+      <h3 style="margin:6px 0 0">Mikasa joined</h3>
+      <p class="small">You proved yourself. She’s here now.</p>
+      <div style="margin-top:12px">
+        <button id="closePopup" class="bigBtn" style="padding:8px 12px">Sweet</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="swing" preload="auto" src="https://actions.google.com/sounds/v1/impacts/wood_plank_flicks.ogg"></audio>
+  <audio id="mikasaMusic" preload="auto" src="https://files.catbox.moe/9m2u8r.mp3"></audio>
+
+<script>
+(function(){ 
+  const titanImgEl = document.getElementById('titanImg');
+  const titanBox = document.getElementById('titanBox');
+  const log = document.getElementById('log');
+  const hpInner = document.getElementById('hpInner');
+  const attackBtn = document.getElementById('attackBtn');
+  const countEl = document.getElementById('count');
+  const mikasaPopup = document.getElementById('mikasaPopup');
+  const closePopup = document.getElementById('closePopup');
+  const swing = document.getElementById('swing');
+  const mikasaMusic = document.getElementById('mikasaMusic');
+
+  let kills = 0;
+  let titanHP = 100;
+
+  function spawnTitan(){
+    titanImgEl.style.display = 'block';
+    titanImgEl.style.opacity = 0;
+    titanImgEl.style.transform = 'translateX(30px) scale(0.98)';
+    requestAnimationFrame(()=> {
+      titanImgEl.style.transition = 'all 220ms cubic-bezier(.2,.8,.2,1)';
+      titanImgEl.style.opacity = 1;
+      titanImgEl.style.transform = 'translateX(0px) scale(1)';
+    });
+    titanHP = 100;
+    updateHP();
+  }
+
+  function hideTitan(){
+    titanImgEl.style.transition = 'all 280ms ease';
+    titanImgEl.style.opacity = 0;
+    titanImgEl.style.transform = 'translateX(30px) scale(.9)';
+    setTimeout(()=>{ titanImgEl.style.display='none'; }, 300);
+  }
+
+  function logMsg(txt){ log.textContent = txt; log.style.opacity = 0.96; setTimeout(()=>{ log.style.opacity = 0.86; }, 10); }
+
+  function updateHP(){ hpInner.style.width = titanHP + '%'; }
+
+  function hit(damage){
+    if(titanHP <= 0) return;
+    titanHP = Math.max(0, titanHP - damage);
+    updateHP();
+    swing.currentTime = 0; try{ swing.play(); }catch(e){}
+    if(titanHP === 0){
+      kills++;
+      countEl.textContent = "Kills: " + kills;
+      logMsg('Titan defeated! +' + damage + '%');
+      hideTitan();
+      setTimeout(()=> spawnTitan(), 500);
+      if(kills === 20){
+        setTimeout(()=> { try{ mikasaMusic.play(); }catch(e){}; mikasaPopup.style.display = 'flex'; }, 400);
+        logMsg('Mikasa appears — congrats.');
+      }
+    } else {
+      const words = ['Slash!','Critical slice','You hit the neck','Good strike'];
+      logMsg(words[Math.floor(Math.random()*words.length)] + ' -' + damage + '%');
+    }
+  }
+
+  if(titanImgEl && titanImgEl.src){
+    spawnTitan();
+  } else {
+    logMsg('No titan image found. Upload titan image to use.');
+  }
+
+  const erenBtn = document.getElementById('erenBtn');
+  let rapid = null;
+  function onTap(){ const dmg = Math.floor(Math.random()*8) + 5; hit(dmg); }
+  erenBtn.addEventListener('pointerdown', ()=>{
+    onTap(); rapid = setInterval(()=> onTap(), 140);
+  });
+  window.addEventListener('pointerup', ()=>{ if(rapid) clearInterval(rapid); rapid=null; });
+
+  attackBtn.addEventListener('pointerdown', ()=>{ onTap(); rapid = setInterval(()=> onTap(), 140); });
+  attackBtn.addEventListener('pointerup', ()=>{ if(rapid) clearInterval(rapid); rapid=null; });
+
+  closePopup.addEventListener('click', ()=> { mikasaPopup.style.display='none'; });
+
+  window.addEventListener('keydown', (e)=> { if(e.code === 'Space'){ e.preventDefault(); onTap(); } });
+
+  document.querySelectorAll('img').forEach(img => img.addEventListener('dragstart', (ev)=> ev.preventDefault()));
+
+})();
+</script>
+</body>
+</html>
+"""
+
+html = template.replace("__EREN__", eren_url).replace("__TITAN__", titan_data_uri if titan_exists else "").replace("__MIKASA__", mikasa_data_uri if mikasa_exists else "")
+
+out_path = Path("/mnt/data/eren_clicker_custom_images.html")
+out_path.write_text(html, encoding="utf-8")
+
+out_path.exists(), str(out_path)
+
